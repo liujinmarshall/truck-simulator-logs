@@ -1,0 +1,37 @@
+cmake_minimum_required(VERSION 3.16)
+project(trucklog_plugin VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+
+set(SCS_SDK_INCLUDE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/scs_sdk/include)
+
+if(MSVC)
+  # Static CRT so the DLL has no runtime dependency on the user's machine.
+  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+  add_compile_options(/W4 /utf-8)
+else()
+  add_compile_options(-Wall -Wextra)
+endif()
+
+add_library(truck_logger SHARED src/truck_logger.cpp)
+target_include_directories(truck_logger PRIVATE ${SCS_SDK_INCLUDE} src)
+target_compile_definitions(truck_logger PRIVATE TRUCKLOG_VERSION="${PROJECT_VERSION}")
+set_target_properties(truck_logger PROPERTIES PREFIX "")
+if(WIN32)
+  target_link_libraries(truck_logger PRIVATE shell32 ole32)
+  if(MINGW)
+    target_link_options(truck_logger PRIVATE -static -static-libgcc -static-libstdc++ -s)
+  endif()
+endif()
+
+option(TRUCKLOG_BUILD_HARNESS "Build the fake-game test harness" ON)
+if(TRUCKLOG_BUILD_HARNESS)
+  add_executable(trucklog_harness test/harness.cpp src/truck_logger.cpp)
+  target_include_directories(trucklog_harness PRIVATE ${SCS_SDK_INCLUDE} src)
+  target_compile_definitions(trucklog_harness PRIVATE TRUCKLOG_VERSION="${PROJECT_VERSION}")
+  if(WIN32)
+    target_link_libraries(trucklog_harness PRIVATE shell32 ole32)
+  endif()
+endif()
