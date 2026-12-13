@@ -37,7 +37,9 @@
 #endif
 
 #ifdef _WIN32
-#define TRUCKLOG_EXPORT extern "C" __declspec(dllexport)
+// Exported through truck_logger.def: the SDK header already declares these
+// functions, and MSVC rejects adding __declspec(dllexport) afterwards.
+#define TRUCKLOG_EXPORT extern "C"
 #else
 #define TRUCKLOG_EXPORT extern "C" __attribute__((visibility("default")))
 #endif
